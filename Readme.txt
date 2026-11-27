@@ -13,7 +13,7 @@ VectorCraft_2555200009_EgaRisqi/
 ├── Engine/                  # CORE LOGIKA MATEMATIS (MURNI)
 │   ├── rasterizer.py        # Algoritma Rasterisasi Garis (DDA & Bresenham) & Lingkaran (Midpoint)
 │   ├── matrix3x3.py         # Matriks Homogen 3x3 (Translasi, Rotasi Pivot, Skala, Shear)
-│   ├── clipper.py           # Engine Pemotongan Garis Cohen-Sutherland
+│   ├── clipper.py           # Engine Pemotongan Garis Liang-Barsky
 │   └── curves.py            # Kalkulasi Kurva Cubic Bezier & Polinomial Bernstein
 ├── Ui/                      # LAPISAN ANTARMUKA & VIEW COMPONENTS
 │   ├── canvas.py            # Area Kerja Artboard & Pengelolahan Pixel Buffer (PixelArray)
@@ -27,7 +27,7 @@ VectorCraft_2555200009_EgaRisqi/
 ### Detail Lapisan Engine:
 1. **`rasterizer.py`**: Mengimplementasikan algoritma **DDA** dan **Bresenham** untuk menggambar garis di segala oktan kemiringan, serta **Midpoint Circle Algorithm** dengan simetri 8-arah untuk lingkaran presisi.
 2. **`matrix3x3.py`**: Memanfaatkan `numpy` untuk operasi perkalian matriks linear koordinat homogen $3 \times 3$ guna memproses manipulasi objek secara presisi.
-3. **`clipper.py`**: Menggunakan bitwise outcode berbasis algoritma **Cohen-Sutherland Line Clipping** untuk memotong garis yang melewati batas artboard secara *real-time*.
+3. **`clipper.py`**: Menggunakan algoritma **Liang-Barsky Line Clipping** berbasis parameter \(t\) untuk memotong garis yang melewati batas artboard secara *real-time*.
 4. **`curves.py`**: Menghitung titik kurva halus berbasis formulasi **Bernstein Polynomials** untuk menghasilkan visualisasi kurva *Cubic Bézier*.
 
 ---
@@ -274,6 +274,25 @@ Untuk kurva Bézier, urutannya adalah:
 4. Garis segmen dirasterisasi memakai DDA atau Bresenham sesuai pilihan algoritma.
 
 Dengan demikian, memilih DDA atau Bresenham tidak mengubah bentuk matematika kurva Bézier. Pilihan tersebut hanya mengubah cara pixel garis pada segmen-segmen kurva dihitung dan digambar.
+
+---
+
+## Clipping Seluruh Objek ke Artboard
+
+Semua objek raster, baik garis, lingkaran, kurva Bézier, polygon, pesawat, maupun preview sementara, dibatasi oleh area artboard sebelum piksel ditulis ke layar.
+
+`Ui/Canvas.py` mengaktifkan batas artboard melalui `Rasterizer.set_clip_rect(state.artboard)` sebelum objek dirender. `Rasterizer.set_pixel()` kemudian memeriksa apakah koordinat piksel berada di dalam:
+
+```text
+xmin <= x <= xmax
+ymin <= y <= ymax
+```
+
+Jika koordinat berada di luar, `set_pixel()` tidak menulis warna apa pun ke `PixelArray`. Dengan demikian, bagian objek yang berada di luar canvas tidak muncul sebagai garis putih atau warna lain.
+
+Setelah proses rendering selesai, batas raster dihapus melalui `Rasterizer.clear_clip_rect()`. Bagian dalam artboard tetap menampilkan objek, sedangkan area luar artboard tetap mempertahankan warna latar belakang aplikasi.
+
+Untuk algoritma garis lurus, hasil perpotongan tepi juga dihitung secara khusus oleh `Engine/Clipper.py` memakai Liang-Barsky. Ini mempertahankan garis yang berada di dalam artboard sebagai satu segmen yang benar dan menghapus garis yang sepenuhnya berada di luar.
 
 ---
 

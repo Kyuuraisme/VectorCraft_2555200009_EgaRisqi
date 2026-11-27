@@ -1,10 +1,25 @@
 import numpy as np
 
 class Rasterizer:
+    clip_rect = None
+
+    @staticmethod
+    def set_clip_rect(rect):
+        """Batasi semua penggambaran piksel ke batas artboard."""
+        Rasterizer.clip_rect = rect
+
+    @staticmethod
+    def clear_clip_rect():
+        Rasterizer.clip_rect = None
+
     @staticmethod
     def set_pixel(px_array, x, y, color, width, height):
         """Memastikan piksel berada di dalam dimensi layar sebelum di-plot."""
         if 0 <= x < width and 0 <= y < height:
+            if Rasterizer.clip_rect is not None:
+                xmin, ymin, xmax, ymax = Rasterizer.clip_rect
+                if not (xmin <= x <= xmax and ymin <= y <= ymax):
+                    return
             px_array[x, y] = color
 
     @staticmethod

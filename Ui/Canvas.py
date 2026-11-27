@@ -16,6 +16,7 @@ class CanvasView:
         
         # 2. Pemrosesan Pixel Array / Buffer secara Mandiri
         px_array = pygame.PixelArray(screen)
+        Rasterizer.set_clip_rect(self.state.artboard)
         
         # Gambar Semua Objek Terdaftar
         for obj in self.state.objects:
@@ -32,6 +33,7 @@ class CanvasView:
             dummy = DummyShape(self.state.tool, self.state.temp_points)
             self._draw_object(px_array, dummy, width, height, force_color=(0, 180, 0))
 
+        Rasterizer.clear_clip_rect()
         del px_array # Selalu bebaskan array lock
         
         # 3. Menggambar UI Transform Gizmo & Batas Batas Artboard di atas pixel layer
@@ -55,7 +57,7 @@ class CanvasView:
             xc, yc = obj.points[0][0], obj.points[0][1]
             r = math.hypot(obj.points[1][0] - xc, obj.points[1][1] - yc)
             # Karena lingkaran berbasis simetri oktan, area luar diabaikan lewat pembatas set_pixel internal.
-            Rasterizer.draw_circle_midpoint(px_array, xc, yc, r, color, scr_w, scr_h)
+            Rasterizer.draw_circle_midpoint(px_array, xc, yc, r, (255, 0, 0), scr_w, scr_h)
 
         elif obj.type == "BEZIER":
             if self.state.preview_outside and not force_color:

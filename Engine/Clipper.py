@@ -22,40 +22,48 @@ class Clipper:
     def clip_line(cls, x1, y1, x2, y2, artboard_rect):
         """Memotong garis (x1,y1)-(x2,y2) berdasarkan batas artboard [xmin, ymin, xmax, ymax]"""
         xmin, ymin, xmax, ymax = artboard_rect
-        code1 = cls._compute_outcode(x1, y1, xmin, ymin, xmax, ymax)
-        code2 = cls._compute_outcode(x2, y2, xmin, ymin, xmax, ymax)
-        accept = False
+        if xmin > xmax:
+            xmin, xmax = xmax, xmin
+        if ymin > ymax:
+            ymin, ymax = ymax, ymin
 
-        while True:
-            if (code1 == 0) and (code2 == 0):
-                accept = True
-                break
-            elif (code1 & code2) != 0:
-                break
+        dx = x2 - x1
+        dy = y2 - y1
+
+        p = (-dx, dx, -dy, dy)
+        q = (x1 - xmin, xmax - x1, y1 - ymin, ymax - y1)
+
+        if dx == 0 and (x1 < xmin or x1 > xmax):
+            return None
+        if dy == 0 and (y1 < ymin or y1 > ymax):
+            return None
+
+        t_enter = 0.0
+        t_exit = 1.0
+
+        for p_value, q_value in zip(p, q):
+            if p_value == 0:
+                if q_value < 0:
+                    return None
+                continue
+
+            t = q_value / p_value
+            if p_value < 0:
+                if t > t_exit:
+                    return None
+                if t > t_enter:
+                    t_enter = t
             else:
-                x, y = 0.0, 0.0
-                outcode_out = code1 if code1 != 0 else code2
+                if t < t_enter:
+                    return None
+                if t < t_exit:
+                    t_exit = t
 
-                if outcode_out & cls.TOP:
-                    x = x1 + (x2 - x1) * (ymax - y1) / (y2 - y1) if y2 != y1 else x1
-                    y = ymax
-                elif outcode_out & cls.BOTTOM:
-                    x = x1 + (x2 - x1) * (ymin - y1) / (y2 - y1) if y2 != y1 else x1
-                    y = ymin
-                elif outcode_out & cls.RIGHT:
-                    y = y1 + (y2 - y1) * (xmax - x1) / (x2 - x1) if x2 != x1 else y1
-                    x = xmax
-                elif outcode_out & cls.LEFT:
-                    y = y1 + (y2 - y1) * (xmin - x1) / (x2 - x1) if x2 != x1 else y1
-                    x = xmin
+        if t_enter > t_exit:
+            return None
 
-                if outcode_out == code1:
-                    x1, y1 = x, y
-                    code1 = cls._compute_outcode(x1, y1, xmin, ymin, xmax, ymax)
-                else:
-                    x2, y2 = x, y
-                    code2 = cls._compute_outcode(x2, y2, xmin, ymin, xmax, ymax)
-
-        if accept:
-            return x1, y1, x2, y2
-        return None
+        cx1 = x1 + t_enter * dx
+        cy1 = y1 + t_enter * dy
+        cx2 = x1 + t_exit * dx
+        cy2 = y1 + t_exit * dy
+        return cx1, cy1, cx2, cy2
